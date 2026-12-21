@@ -1,0 +1,360 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2D Stress & Strain Rosette Analyzer — Mechanics of Materials</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              50: '#f0f4f8',
+              100: '#d9e2ec',
+              600: '#1e3a5f',
+              700: '#162d4c',
+              800: '#0f2038',
+              900: '#0a1628',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #e2e8f0;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #1e3a5f;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 440px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 0.75rem;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-navy-900 text-white border-b border-navy-800 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-teal-500/20 border border-teal-400/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-teal-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="8" />
+            <line x1="2" y1="12" x2="22" y2="12" />
+            <line x1="12" y1="2" x2="12" y2="22" />
+            <line x1="6.34" y1="6.34" x2="17.66" y2="17.66" stroke="#f59e0b" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">2D Stress &amp; Strain Rosette Analyzer</h1>
+          <p class="text-xs text-slate-300">Mechanics of Materials &bull; Plane Stress &amp; Elasticity Workbench</p>
+        </div>
+      </div>
+
+      <!-- Tab Navigation -->
+      <nav class="flex bg-navy-800/90 p-1 rounded-xl border border-slate-700/60 self-start sm:self-auto" role="tablist">
+        <button id="tab-btn-stress" onclick="switchTab('stress')" role="tab" aria-selected="true"
+          class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all bg-white text-navy-900 shadow-sm">
+          1. 2D Stress Analysis
+        </button>
+        <button id="tab-btn-rosette" onclick="switchTab('rosette')" role="tab" aria-selected="false"
+          class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all text-slate-300 hover:text-white">
+          2. Strain Rosettes
+        </button>
+        <button id="tab-btn-validation" onclick="switchTab('validation')" role="tab" aria-selected="false"
+          class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all text-slate-300 hover:text-white">
+          3. Validation &amp; Equations
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast / Status Notification Banner -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 bg-navy-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg border border-slate-700">
+    <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+    <span id="toast-msg">Notification</span>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: 2D STRESS ANALYSIS                                           -->
+    <!-- =================================================================== -->
+    <section id="tab-stress" class="space-y-6">
+
+      <!-- Sign Convention Banner -->
+      <div class="bg-navy-50 border border-navy-100 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-navy-900">
+        <div class="flex items-center gap-2 font-semibold text-navy-700">
+          <svg class="w-4 h-4 text-navy-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20 10 10 0 000-20z" />
+          </svg>
+          Sign Convention (Hibbeler):
+        </div>
+        <div class="flex flex-wrap gap-x-4 gap-y-1 text-slate-700">
+          <span><strong class="text-teal-700">+&sigma;</strong> Tension / <strong class="text-rose-700">&minus;&sigma;</strong> Compression</span>
+          <span><strong class="text-amber-700">+&tau;<sub>xy</sub></strong> on +x face in +y dir</span>
+          <span><strong>+&theta;</strong> CCW from +x axis</span>
+          <span><strong>Mohr's Circle:</strong> +&tau; plotted downward &rArr; CCW +&theta; on element = CCW +2&theta; on circle</span>
+        </div>
+      </div>
+
+      <!-- Inputs & Quick Actions Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Column: Inputs -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="text-base font-bold text-navy-900">Stress State Inputs</h2>
+            <select id="stress-unit" onchange="updateStressAnalysis()"
+              class="text-xs font-semibold bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5 text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-600">
+              <option value="MPa" selected>MPa</option>
+              <option value="kPa">kPa</option>
+              <option value="psi">psi</option>
+              <option value="ksi">ksi</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3.5">
+            <div>
+              <label for="in-sx" class="block text-xs font-semibold text-slate-600 mb-1">Normal Stress &sigma;<sub>x</sub></label>
+              <div class="relative">
+                <input id="in-sx" type="number" step="any" value="80" oninput="updateStressAnalysis()"
+                  class="w-full font-mono-num text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 pr-12 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-600" />
+                <span class="unit-label absolute right-3 top-2.5 text-xs font-medium text-slate-400">MPa</span>
+              </div>
+            </div>
+            <div>
+              <label for="in-sy" class="block text-xs font-semibold text-slate-600 mb-1">Normal Stress &sigma;<sub>y</sub></label>
+              <div class="relative">
+                <input id="in-sy" type="number" step="any" value="20" oninput="updateStressAnalysis()"
+                  class="w-full font-mono-num text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 pr-12 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-600" />
+                <span class="unit-label absolute right-3 top-2.5 text-xs font-medium text-slate-400">MPa</span>
+              </div>
+            </div>
+            <div>
+              <label for="in-txy" class="block text-xs font-semibold text-slate-600 mb-1">Shear Stress &tau;<sub>xy</sub></label>
+              <div class="relative">
+                <input id="in-txy" type="number" step="any" value="40" oninput="updateStressAnalysis()"
+                  class="w-full font-mono-num text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 pr-12 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-600" />
+                <span class="unit-label absolute right-3 top-2.5 text-xs font-medium text-slate-400">MPa</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Plane Angle Theta -->
+          <div class="pt-2 border-t border-slate-100 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label for="in-theta" class="text-xs font-semibold text-slate-600">Plane Orientation Angle &theta; (CCW)</label>
+              <div class="flex items-center gap-1.5">
+                <input id="in-theta" type="number" step="0.5" min="-180" max="180" value="30" oninput="syncThetaFromInput()"
+                  class="w-20 font-mono-num text-xs text-right bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-600" />
+                <span class="text-xs font-semibold text-slate-500">&deg;</span>
+              </div>
+            </div>
+            <input id="slider-theta" type="range" min="-180" max="180" step="0.5" value="30" oninput="syncThetaFromSlider()" class="w-full" />
+            <div class="flex justify-between text-[11px] font-mono-num text-slate-400">
+              <span>-180&deg;</span><span>-90&deg;</span><span>0&deg;</span><span>+90&deg;</span><span>+180&deg;</span>
+            </div>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Quick Snap</p>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="snapToPrincipal()" class="px-2.5 py-2 text-xs font-semibold rounded-xl bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition">
+                Principal (&theta;<sub>p1</sub>)
+              </button>
+              <button onclick="snapToMaxShear()" class="px-2.5 py-2 text-xs font-semibold rounded-xl bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+                Max Shear (&theta;<sub>s1</sub>)
+              </button>
+              <button onclick="setTheta(0)" class="px-2.5 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition">
+                Reset 0&deg;
+              </button>
+            </div>
+          </div>
+
+          <!-- Validation Presets -->
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Validation Presets</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="loadStressPreset(1)" class="px-3 py-2 text-xs font-semibold rounded-xl bg-navy-50 text-navy-800 border border-navy-100 hover:bg-navy-100 transition text-left">
+                <div>Case 1: Biaxial 3-4-5</div>
+                <div class="text-[10px] font-normal text-slate-500 font-mono-num">80, 20, 40 | 30&deg;</div>
+              </button>
+              <button onclick="loadStressPreset(2)" class="px-3 py-2 text-xs font-semibold rounded-xl bg-navy-50 text-navy-800 border border-navy-100 hover:bg-navy-100 transition text-left">
+                <div>Case 2: Mixed Shear</div>
+                <div class="text-[10px] font-normal text-slate-500 font-mono-num">-40, 60, -50 | 45&deg;</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Results Summary Grid -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-5">
+          <div>
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+              <h2 class="text-base font-bold text-navy-900">Computed Stress Results</h2>
+              <span class="text-xs font-medium text-slate-500">All angles in degrees (&deg; CCW)</span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+              <!-- Principal Stress 1 -->
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div class="text-xs font-semibold text-slate-500">Max Principal &sigma;<sub>1</sub></div>
+                <div id="res-s1" class="text-lg font-bold font-mono-num text-teal-700 mt-1">100.00 MPa</div>
+                <div id="res-tp1" class="text-xs font-mono-num text-slate-500 mt-0.5">&theta;<sub>p1</sub> = 26.57&deg;</div>
+              </div>
+
+              <!-- Principal Stress 2 -->
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div class="text-xs font-semibold text-slate-500">Min Principal &sigma;<sub>2</sub></div>
+                <div id="res-s2" class="text-lg font-bold font-mono-num text-slate-800 mt-1">0.00 MPa</div>
+                <div id="res-tp2" class="text-xs font-mono-num text-slate-500 mt-0.5">&theta;<sub>p2</sub> = 116.57&deg;</div>
+              </div>
+
+              <!-- Max In-Plane Shear -->
+              <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80">
+                <div class="text-xs font-semibold text-amber-900">Max In-Plane &tau;<sub>max</sub></div>
+                <div id="res-tmax" class="text-lg font-bold font-mono-num text-amber-700 mt-1">50.00 MPa</div>
+                <div id="res-ts" class="text-xs font-mono-num text-amber-800/80 mt-0.5">&theta;<sub>s</sub> = -18.43&deg;, 71.57&deg;</div>
+              </div>
+
+              <!-- Average Normal Stress -->
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div class="text-xs font-semibold text-slate-500">Average Stress &sigma;<sub>avg</sub></div>
+                <div id="res-savg" class="text-base font-bold font-mono-num text-navy-900 mt-1">50.00 MPa</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Mohr's Circle Center C</div>
+              </div>
+
+              <!-- Absolute Max Shear (3D Plane Stress) -->
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div class="text-xs font-semibold text-slate-500">Abs. Max Shear &tau;<sub>abs,max</sub></div>
+                <div id="res-tabs" class="text-base font-bold font-mono-num text-navy-900 mt-1">50.00 MPa</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">3D check (&sigma;<sub>3</sub> = 0)</div>
+              </div>
+
+              <!-- Active Plane Angle -->
+              <div class="p-3.5 rounded-xl bg-navy-50 border border-navy-100">
+                <div class="text-xs font-semibold text-navy-700">Selected Plane &theta;</div>
+                <div id="res-theta-disp" class="text-base font-bold font-mono-num text-navy-900 mt-1">30.00&deg;</div>
+                <div id="res-2theta-disp" class="text-[11px] font-mono-num text-navy-600 mt-0.5">2&theta; = 60.00&deg; on circle</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Transformed Stresses on Selected Plane -->
+          <div class="bg-navy-900 text-white rounded-xl p-4">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-3">
+              Transformed Stresses on Rotated Plane (&theta;)
+            </div>
+            <div class="grid grid-cols-3 gap-3 text-center">
+              <div class="bg-navy-800/80 rounded-lg p-2.5 border border-slate-700/60">
+                <div class="text-xs text-slate-300">&sigma;<sub>x'</sub></div>
+                <div id="res-sxp" class="text-base sm:text-lg font-bold font-mono-num text-teal-300 mt-0.5">99.64 MPa</div>
+              </div>
+              <div class="bg-navy-800/80 rounded-lg p-2.5 border border-slate-700/60">
+                <div class="text-xs text-slate-300">&sigma;<sub>y'</sub></div>
+                <div id="res-syp" class="text-base sm:text-lg font-bold font-mono-num text-teal-300 mt-0.5">0.36 MPa</div>
+              </div>
+              <div class="bg-navy-800/80 rounded-lg p-2.5 border border-slate-700/60">
+                <div class="text-xs text-slate-300">&tau;<sub>x'y'</sub></div>
+                <div id="res-txyp" class="text-base sm:text-lg font-bold font-mono-num text-amber-300 mt-0.5">-5.98 MPa</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Canvases: Mohr's Circle + Rotated Stress Element -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Mohr's Circle Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-base font-bold text-navy-900">Interactive Mohr's Circle</h3>
+              <p class="text-xs text-slate-500">Click &amp; drag anywhere on the circle to rotate plane &theta; in real time</p>
+            </div>
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">Interactive</span>
+          </div>
+          <div class="canvas-container bg-slate-50 rounded-xl border border-slate-200/80 mx-auto">
+            <canvas id="canvas-mohr" class="cursor-grab active:cursor-grabbing"></canvas>
+            <div id="mohr-tooltip" class="hidden pointer-events-none absolute z-10 bg-navy-900/95 text-white text-xs font-mono-num px-2.5 py-1.5 rounded-lg shadow-md whitespace-nowrap"></div>
+          </div>
+        </div>
+
+        <!-- Rotated Stress Element Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-base font-bold text-navy-900">Rotated Stress Element</h3>
+              <p class="text-xs text-slate-500">Shows &sigma;<sub>x'</sub>, &sigma;<sub>y'</sub>, and &tau;<sub>x'y'</sub> on element rotated CCW by &theta;</p>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] font-semibold">
+              <span class="flex items-center gap-1 text-teal-700"><span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span>Tension (+)</span>
+              <span class="flex items-center gap-1 text-rose-700"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>Comp. (&minus;)</span>
+            </div>
+          </div>
+          <div class="canvas-container bg-slate-50 rounded-xl border border-slate-200/80 mx-auto">
+            <canvas id="canvas-element"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: STRAIN ROSETTE ANALYSIS                                      -->
+    <!-- =================================================================== -->
+    <section id="tab-rosette" class="hidden space-y-6">
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Column: Rosette Inputs -->
+  
