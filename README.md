@@ -1,12 +1,8 @@
 # 2DStress-Rosette-Analyzer
 An interactive web application for 2D plane stress transformation and strain rosette analysis. It computes principal stresses, principal orientations, maximum in-plans shear stresses and transformed stresses on inclined planes. it's also paired with a draggable Morh's circle. It also analyzes rosettes alongside a built-in validation suite.
 
-# 2D Stress & Strain Rosette Analyzer
-
-An interactive, client-side web application for two-dimensional plane stress transformation, Mohr's Circle visualization, and rectangular/delta strain rosette analysis under isotropic linear elasticity.
-
 - **Live Application:** `https://<Shi3000>.github.io/<2D Stress- Rosette-Analyzer>/`
-- **Repository:** `https://github.com/<Shi3000>/<2D-Stress-Rosette-Analyzer>`
+- **Repository:** `https://github.com/<Shi3000>/<2D Stress-Rosette-Analyzer>`
 
 ---
 
